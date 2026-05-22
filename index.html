@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام نفوذ المتكامل | ERP & HR</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="text-slate-800 bg-slate-50 overflow-x-hidden flex h-screen transition-colors duration-300">
+
+    <div id="cloud-loading" class="fixed inset-0 z-[300] bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center transition-opacity duration-500">
+        <i class="fas fa-circle-notch fa-spin text-5xl text-primary mb-4"></i>
+        <h2 class="text-xl font-bold text-slate-700 animate-pulse mt-3" data-en="Loading System...">جاري مزامنة السحابة...</h2>
+    </div>
+
+    <div id="login-support-widget" class="whatsapp-container fixed z-[999] flex items-center" style="bottom: 24px; right: 24px; left: auto;">
+        <div class="whatsapp-tooltip">تواصل معنا الآن</div>
+        <a href="https://wa.me/966505295662?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D9%88%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%D9%83%D9%85" target="_blank" rel="noopener noreferrer" class="whatsapp-floating-btn flex items-center justify-center">
+            <i class="fab fa-whatsapp text-3xl text-white"></i>
+        </a>
+    </div>
+
+    <div id="system-notification-modal" class="fixed inset-0 bg-slate-900/60 z-[250] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl text-center">
+            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center text-4xl mx-auto mb-4"><i class="fas fa-bell"></i></div>
+            <h2 class="text-2xl font-black text-slate-800 mb-2" data-en="System Notice">إعلان إداري</h2>
+            <p id="system-notification-text" class="text-slate-600 mb-6 leading-relaxed font-bold"></p>
+            <button onclick="closeModal('system-notification-modal')" class="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg hover:bg-primary-dark" data-en="I Understand">فهمت ذلك</button>
+        </div>
+    </div>
+
+    <div id="login-screen" class="fixed inset-0 bg-white z-[200] flex transition-opacity duration-500 hidden">
+        <div class="w-full lg:w-1/2 flex flex-col items-center justify-center p-8 relative">
+            <div class="max-w-sm w-full relative z-10 text-center">
+                <img id="system-logo-login" src="" onerror="this.classList.add('hidden'); document.getElementById('default-login-icon').classList.remove('hidden');" class="w-32 h-32 object-cover rounded-full mx-auto mb-6 hidden shadow-2xl border-4 border-white bg-white p-1">
+                <div id="default-login-icon" class="w-20 h-20 bg-gradient-to-tr from-primary to-purple-500 text-white rounded-3xl flex items-center justify-center text-4xl mx-auto mb-6 shadow-xl"><i class="fas fa-fingerprint"></i></div>
+                
+                <h2 class="text-3xl font-black text-slate-800 mb-2" data-en="Welcome Back">مرحباً بك</h2>
+                <p class="text-sm text-slate-500 font-bold mb-8" data-en="Login to access Nofoth System">تسجيل الدخول لنظام نفوذ المتكامل</p>
+                <div class="space-y-4 text-right ltr:text-left">
+                    <div><label class="text-xs font-bold text-slate-600 pr-1 rtl:pr-1 ltr:pl-1" data-en="Username">اسم المستخدم</label><div class="relative mt-1"><i class="fas fa-user absolute rtl:right-3 ltr:left-3 top-3.5 text-slate-400"></i><input type="text" id="app-username" placeholder="admin" class="w-full rtl:pl-3 rtl:pr-10 ltr:pr-3 ltr:pl-10 py-3 rounded-xl border border-slate-200 outline-none text-sm font-bold bg-slate-50 focus:ring-2 ring-primary"></div></div>
+                    <div><label class="text-xs font-bold text-slate-600 pr-1 rtl:pr-1 ltr:pl-1" data-en="Password">كلمة المرور</label><div class="relative mt-1"><i class="fas fa-lock absolute rtl:right-3 ltr:left-3 top-3.5 text-slate-400"></i><input type="password" id="app-password" placeholder="••••••••" class="w-full rtl:pl-3 rtl:pr-10 ltr:pr-3 ltr:pl-10 py-3 rounded-xl border border-slate-200 outline-none text-sm font-bold bg-slate-50 focus:ring-2 ring-primary" onkeypress="if(event.key === 'Enter') loginApp()"></div></div>
+                    <button onclick="forgotPassword()" class="text-xs font-bold text-primary mt-2 block rtl:text-right ltr:text-left hover:underline w-full" data-en="Forgot Password?">نسيت كلمة المرور?</button>
+                    <p id="login-error" class="text-red-500 text-xs font-bold hidden opacity-0 transition-opacity text-center mt-2" data-en="Invalid Credentials!">بيانات الدخول غير صحيحة!</p>
+                    <button onclick="loginApp()" class="w-full mt-6 bg-primary text-white font-bold py-3.5 px-6 rounded-xl shadow-lg hover:bg-primary-dark transition-all text-lg" data-en="Login">دخول</button>
+                </div>
+            </div>
+        </div>
+        <div class="hidden lg:block w-1/2 relative overflow-hidden bg-slate-100">
+            <img id="login-bg-image" src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80" class="absolute inset-0 w-full h-full object-cover">
+            <div class="absolute inset-0 bg-primary opacity-60 mix-blend-multiply"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent flex items-end p-12">
+                <div>
+                    <h1 class="text-5xl font-black text-white mb-3" data-en="Nofoth ERP System">نظام نفوذ المتكامل</h1>
+                    <p class="text-white/90 font-bold text-lg" data-en="Empowering your business operations">النظام الشامل لإدارة الموارد البشرية والمبيعات</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden flex h-screen w-full relative">
+        <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-[90] hidden lg:hidden backdrop-blur-sm opacity-0 transition-opacity duration-300"></div>
+        
+        <aside id="sidebar" class="fixed lg:static inset-y-0 z-[100] w-72 bg-white border-x border-slate-200 flex flex-col shadow-2xl lg:shadow-sm rtl:right-0 ltr:left-0">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h2 class="text-2xl font-black text-primary tracking-tight"><i class="fas fa-layer-group rtl:ml-2 ltr:mr-2"></i><span data-en="Nofoth ERP">نفوذ ERP</span></h2>
+                <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 text-2xl hover:text-red-500"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="p-4 bg-slate-50 border-b border-slate-100 flex items-center gap-3 relative group">
+                <div class="relative w-12 h-12 rounded-full bg-primary-light flex items-center justify-center text-primary shadow-inner overflow-hidden border-2 border-white shrink-0">
+                    <img id="sidebar-user-img" src="" class="hidden w-full h-full object-cover z-10">
+                    <i id="sidebar-user-icon" class="fas fa-user-tie text-xl z-0"></i>
+                </div>
+                <div class="flex-1 truncate">
+                    <p id="current-user-name" class="text-sm font-bold text-slate-800 truncate">المستخدم</p>
+                    <p id="current-user-role" class="text-xs font-bold text-primary">الدور</p>
+                </div>
+                <button onclick="switchTab('settings')" class="admin-only absolute rtl:left-4 ltr:right-4 w-8 h-8 rounded-full bg-white border shadow-sm flex items-center justify-center text-slate-400 hover:text-primary transition-all z-20">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+
+            <nav class="p-4 space-y-1.5 flex-1 overflow-y-auto custom-scrollbar" id="nav-menu">
+                <button onclick="switchTab('dashboard'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-primary bg-primary-soft rtl:border-r-4 ltr:border-l-4 border-primary"><i class="fas fa-chart-pie text-lg w-6"></i><span data-en="Dashboard">لوحة القيادة</span></button>
+                <button onclick="switchTab('sales'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-sales" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-chart-line text-lg w-6 text-emerald-500"></i><span data-en="Sales & Perf">المبيعات والأداء</span></button>
+                <button onclick="switchTab('forms'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-forms" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-link text-lg w-6 text-fuchsia-500"></i><span data-en="Quick Forms">النماذج والخدمات السريعة</span></button>
+                <button onclick="switchTab('transfers'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-transfers" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-exchange-alt text-lg w-6 text-cyan-500"></i><span data-en="Stock Transfers">حركات التحويلات</span></button>
+                
+                <hr class="border-slate-100 my-3">
+                <button onclick="switchTab('messages'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-messages" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-comments text-lg w-6 text-indigo-500"></i><span data-en="Messages">الرسائل الداخلية</span></button>
+                
+                <hr class="border-slate-100 my-3">
+                <p class="text-xs font-black text-slate-400 mb-2 px-4" data-en="HR Management">إدارة الموارد البشرية</p>
+                <button onclick="switchTab('employees'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-employees" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-users text-lg w-6 text-blue-500"></i><span data-en="Employees">شؤون الموظفين</span></button>
+                <button onclick="switchTab('attendance'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-attendance" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-fingerprint text-lg w-6 text-amber-500"></i><span data-en="Attendance">الحضور والانصراف</span></button>
+                <button onclick="switchTab('leaves'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-leaves" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-plane-departure text-lg w-6 text-fuchsia-500"></i><span data-en="Leaves">طلبات الإجازة</span></button>
+                
+                <hr class="border-slate-100 my-3">
+                <p class="text-xs font-black text-slate-400 mb-2 px-4" data-en="Operations">إدارة العمليات والتراخيص</p>
+                <button onclick="switchTab('fire'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-fire" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-fire-extinguisher text-lg w-6 text-red-500"></i><span data-en="Fire Extinguishers">سجل طفايات الحريق</span></button>
+                
+                <button onclick="switchTab('civil-defense'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-civil-defense" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-shield-alt text-lg w-6 text-orange-500"></i><span>ترخيص الدفاع المدني</span></button>
+                <button onclick="switchTab('mada-atms'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-mada-atms" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-credit-card text-lg w-6 text-sky-500"></i><span>صرافات مدى</span></button>
+                <button onclick="switchTab('activity-license'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-activity-license" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-file-signature text-lg w-6 text-teal-500"></i><span>رخصة النشاط التجاري</span></button>
+                <button onclick="switchTab('gov-depts'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-gov-depts" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-building text-lg w-6 text-slate-600"></i><span>الدوائر الحكومية</span></button>
+                <button onclick="switchTab('unified-code'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-unified-code" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-qrcode text-lg w-6 text-indigo-400"></i><span>الرمز الإلكتروني الموحد</span></button>
+                <button onclick="switchTab('northern-heroes'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-northern-heroes" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-amber-600 bg-amber-50 hover:bg-amber-100"><i class="fas fa-crown text-lg w-6 text-amber-500"></i><span>أبطال الشمالية</span></button>
+
+                <div class="admin-only">
+                    <hr class="border-slate-100 my-3">
+                    <p class="text-xs font-black text-red-400 mb-2 px-4" data-en="Manager Only">إدارة الحسابات (للمدير فقط)</p>
+                    <button onclick="openSecureSection('branches'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-branches" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-red-50 hover:text-red-600"><i class="fas fa-store text-lg w-6 text-red-400"></i><span>إدارة الفروع 🔒</span></button>
+                    <button onclick="openSecureSection('foodics'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-foodics" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-red-50 hover:text-red-600"><i class="fas fa-lock text-lg w-6 text-red-400"></i><span>حسابات فودكس 🔒</span></button>
+                    <button onclick="openSecureSection('deliverect'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-deliverect" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-red-50 hover:text-red-600"><i class="fas fa-lock text-lg w-6 text-red-400"></i><span>حسابات ديلفركت 🔒</span></button>
+                    <button onclick="openSecureSection('monthly-forms'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-monthly-forms" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-red-50 hover:text-red-600"><i class="fas fa-lock text-lg w-6 text-red-400"></i><span>نماذج شهرية 🔒</span></button>
+                </div>
+                <hr class="border-slate-100 my-3">
+                <button onclick="switchTab('support'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-support" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-headset text-lg w-6 text-rose-500"></i><span data-en="Support">الدعم الفني للموظفين</span></button>
+                <button onclick="switchTab('users'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-users" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-user-shield text-lg w-6 text-slate-700"></i><span data-en="System Accounts">حسابات النظام</span></button>
+                <button onclick="switchTab('settings'); if(window.innerWidth < 1024) toggleSidebar();" id="tab-settings" class="nav-btn admin-only w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-slate-500 hover:bg-slate-50"><i class="fas fa-cogs text-lg w-6 text-slate-600"></i><span data-en="System Settings">إعدادات النظام والمدير</span></button>
+            </nav>
+            <div class="p-4 border-t border-slate-100">
+                <button onclick="logoutApp()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-red-500 hover:bg-red-50 transition-all"><i class="fas fa-sign-out-alt"></i><span data-en="Logout">تسجيل الخروج</span></button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50/50">
+            <header class="bg-white border-b border-slate-200 p-4 lg:p-6 flex justify-between items-center z-10 sticky top-0 no-print shadow-sm">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="lg:hidden w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200"><i class="fas fa-bars"></i></button>
+                    <h1 id="page-title" class="text-xl lg:text-2xl font-black text-slate-800" data-en="Dashboard">لوحة القيادة</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div id="welcome-msg" class="text-sm font-bold text-slate-500 hidden md:block"></div>
+                    <button onclick="toggleLanguage()" class="bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg font-bold text-xs hover:bg-slate-200 border border-slate-200"><i class="fas fa-globe rtl:ml-1 ltr:mr-1"></i> <span id="lang-text">English</span></button>
+                </div>
+            </header>
+
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-4 lg:p-6 pb-24 relative">
+                
+                <div id="section-dashboard" class="max-w-6xl mx-auto space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border shadow-sm border-b-4 border-primary"><p class="text-xs font-bold text-slate-500 mb-1" data-en="Total Employees">إجمالي الموظفين</p><h3 id="dash-total-emp" class="text-3xl font-black text-slate-800">0</h3></div>
+                        <div class="bg-white p-5 rounded-2xl border shadow-sm border-b-4 border-emerald-500"><p class="text-xs font-bold text-emerald-500 mb-1" data-en="Today Sales">مبيعات اليوم</p><h3 id="dash-today-sales" class="text-3xl font-black text-emerald-600">0</h3></div>
+                        <div class="bg-white p-5 rounded-2xl border shadow-sm bg-red-50/30 border-b-4 border-red-500"><p class="text-xs font-bold text-red-500 mb-1" data-en="Expired Certificates">شهادات منتهية</p><h3 id="dash-expired-health" class="text-3xl font-black text-red-600">0</h3></div>
+                        <div class="bg-white p-5 rounded-2xl border shadow-sm bg-amber-50/30 border-b-4 border-amber-500"><p class="text-xs font-bold text-amber-500 mb-1" data-en="Pending Leaves">طلبات إجازة معلقة</p><h3 id="dash-pending-leaves" class="text-3xl font-black text-amber-600">0</h3></div>
+                    </div>
+                </div>
+
+                <div id="section-branches" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm border-t-4 border-red-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-red-600"><i class="fas fa-store rtl:ml-2"></i> إدارة الفروع والمواقع 🔒</h2>
+                            <button class="bg-red-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm" onclick="openBranchModal()"><i class="fas fa-plus"></i> إضافة فرع جديد</button>
+                        </div>
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-right text-sm whitespace-nowrap">
+                                <thead class="bg-slate-100 text-slate-700 border-b">
+                                    <tr><th class="p-4">اسم الفرع</th><th class="p-4">العلامة التجارية</th><th class="p-4">مدير الفرع / المسئول</th><th class="p-4">الحالة</th><th class="p-4 admin-only text-center">إجراءات</th></tr>
+                                </thead>
+                                <tbody id="branches-list" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-transfers" class="max-w-7xl mx-auto space-y-6 hidden print-area">
+                    <div class="flex flex-col md:flex-row justify-between gap-4 no-print bg-white p-4 rounded-2xl border shadow-sm">
+                        <input type="text" id="search-transfers" onkeyup="renderTransfers()" placeholder="ابحث بكود أو اسم الصنف..." class="w-full md:w-80 px-4 py-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 ring-cyan-500 font-bold text-sm" data-en-placeholder="Search Item Code or Name...">
+                        <div class="flex gap-2">
+                            <button onclick="printFullReport('search-transfers', 'renderTransfers')" class="hidden bg-red-500 text-white px-4 py-2.5 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-pdf"></i> PDF</button>
+                            <button onclick="exportTableToExcel('transfers-table', 'التحويلات المخزنية')" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-excel"></i> Excel</button>
+                            <button onclick="openTransferModal()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2.5 rounded-xl font-bold shadow-md text-sm transition-colors"><i class="fas fa-plus"></i> <span data-en="Add Transfer">إضافة تحويل صنف</span></button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto custom-scrollbar">
+                        <table id="transfers-table" class="w-full text-right ltr:text-left whitespace-nowrap text-sm">
+                            <thead class="bg-slate-800 text-white border-b">
+                                <tr><th class="p-4 font-bold">Item Code</th><th class="p-4 font-bold">Item Name</th><th class="p-4 font-bold text-center">QTY</th><th class="p-4 font-bold text-center">UoM</th><th class="p-4 font-bold">From (Code)</th><th class="p-4 font-bold">From (Name)</th><th class="p-4 font-bold">To (Code)</th><th class="p-4 font-bold">To (Name)</th><th class="p-4 font-bold text-center admin-only no-print">إجراءات</th></tr>
+                            </thead>
+                            <tbody id="transfers-list" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="section-messages" class="max-w-5xl mx-auto space-y-6 hidden">
+                    <div class="bg-white p-4 md:p-6 rounded-2xl border shadow-sm flex flex-col h-[70vh]">
+                        <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b pb-4 gap-4">
+                            <h2 class="text-xl font-bold text-indigo-600 flex items-center"><i class="fas fa-comments rtl:ml-2 ltr:mr-2"></i><span data-en="Internal Messages">المراسلات الداخلية</span></h2>
+                            <div class="flex items-center gap-2 w-full md:w-auto">
+                                <select id="chat-user-select" onchange="renderMessages()" class="flex-1 md:w-64 p-2.5 border rounded-xl font-bold text-sm bg-slate-50 outline-none focus:ring-2 ring-indigo-500">
+                                    <option value="">اختر موظفاً للمراسلة...</option>
+                                </select>
+                                <button onclick="refreshMessages(event)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 w-11 h-11 rounded-xl flex items-center justify-center transition-colors" title="تحديث الرسائل"><i class="fas fa-sync-alt"></i></button>
+                            </div>
+                        </div>
+                        <div id="chat-window" class="flex-1 overflow-y-auto custom-scrollbar p-4 bg-slate-50 border border-slate-100 rounded-xl mb-4 flex flex-col gap-3">
+                            <div class="text-center text-slate-400 font-bold text-sm mt-10" data-en="Select a user to start messaging">اختر موظفاً من القائمة أعلاه لبدء المحادثة</div>
+                        </div>
+                        <div class="flex gap-2 relative">
+                            <input type="text" id="chat-msg-input" placeholder="اكتب رسالتك هنا..." data-en-placeholder="Type your message..." class="flex-1 p-3.5 border rounded-xl font-bold text-sm outline-none focus:ring-2 ring-indigo-500" onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                            <button onclick="sendChatMessage()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 rounded-xl font-bold shadow-md transition-colors flex items-center gap-2">
+                                <span data-en="Send" class="hidden md:inline">إرسال</span> <i class="fas fa-paper-plane rtl:-scale-x-100"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-forms" class="max-w-7xl mx-auto hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-white p-4 rounded-2xl border shadow-sm no-print mb-6">
+                        <h2 class="text-xl font-bold text-fuchsia-700"><i class="fas fa-layer-group rtl:ml-2 ltr:mr-2"></i><span data-en="Quick Forms & Links">النماذج والخدمات السريعة</span></h2>
+                        <button onclick="openFormModal()" class="admin-only bg-fuchsia-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-md text-sm w-full md:w-auto"><i class="fas fa-plus rtl:ml-1 ltr:mr-1"></i> <span data-en="Add Form/Link">إضافة خدمة/رابط</span></button>
+                    </div>
+                    <div class="flex bg-slate-100 p-1.5 rounded-xl mb-6 overflow-x-auto custom-scrollbar no-print gap-1">
+                        <button onclick="setFormTab('enaba')" id="f-tab-enaba" class="px-5 py-2.5 rounded-lg font-bold text-sm bg-white shadow text-fuchsia-700 transition-all whitespace-nowrap">عنبة</button>
+                        <button onclick="setFormTab('mamola')" id="f-tab-mamola" class="px-5 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all whitespace-nowrap hover:bg-slate-200/50">مامولا</button>
+                        <button onclick="setFormTab('cake')" id="f-tab-cake" class="px-5 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all whitespace-nowrap hover:bg-slate-200/50">كيك باي مامولا</button>
+                        <button onclick="setFormTab('qishtya')" id="f-tab-qishtya" class="px-5 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all whitespace-nowrap hover:bg-slate-200/50">قشطية</button>
+                        <button onclick="setFormTab('pinkish')" id="f-tab-pinkish" class="px-5 py-2.5 rounded-lg font-bold text-sm text-slate-500 transition-all whitespace-nowrap hover:bg-slate-200/50">لقمة وردية</button>
+                    </div>
+                    <div id="forms-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                </div>
+
+                <div id="section-sales" class="max-w-7xl mx-auto space-y-6 hidden print-area">
+                    <div class="flex flex-col md:flex-row justify-between gap-4 no-print bg-white p-4 rounded-2xl border shadow-sm">
+                        <input type="text" id="search-sales" onkeyup="renderSales()" placeholder="ابحث عن فرع..." class="w-full md:w-64 px-4 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 ring-primary font-bold text-sm" data-en-placeholder="Search branch...">
+                        <div class="flex bg-slate-100 p-1 rounded-xl">
+                            <button onclick="updateSalesView('daily')" id="btn-sales-daily" class="px-4 py-2 rounded-lg font-bold text-sm bg-white shadow text-emerald-700 transition-all" data-en="Daily">اليومي</button>
+                            <button onclick="updateSalesView('monthly')" id="btn-sales-monthly" class="px-4 py-2 rounded-lg font-bold text-sm text-slate-500 transition-all" data-en="Monthly">الشهري</button>
+                            <button onclick="updateSalesView('yearly')" id="btn-sales-yearly" class="px-4 py-2 rounded-lg font-bold text-sm text-slate-500 transition-all" data-en="Yearly">السنوي</button>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="printFullReport('search-sales', 'renderSales')" class="hidden bg-red-500 text-white px-3 py-2 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-pdf"></i> PDF</button>
+                            <button onclick="exportTableToExcel('sales-table', 'المبيعات')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-excel"></i> Excel</button>
+                            <button onclick="openSalesModal()" class="bg-emerald-500 text-white px-3 py-2 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-plus"></i> <span data-en="Add">إضافة</span></button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm"><p class="text-sm font-bold text-slate-500 mb-1" data-en="Total Sales">إجمالي المبيعات</p><h3 id="sales-total-amount" class="text-4xl font-black text-slate-800">0</h3></div>
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm"><p class="text-sm font-bold text-slate-500 mb-1" data-en="Top Branch">الفرع الأقوى مبيعاً</p><h3 id="sales-top-branch" class="text-2xl font-black text-emerald-600 mt-2">-</h3></div>
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm relative overflow-hidden">
+                            <div class="absolute rtl:-left-4 ltr:-right-4 -top-4 text-slate-50 opacity-50"><i class="fas fa-chart-line text-8xl"></i></div>
+                            <p class="text-sm font-bold text-slate-500 mb-1 relative z-10" data-en="Month Comparison">أداء الشهر الحالي مقابل السابق</p>
+                            <h3 id="sales-comparison-val" class="text-2xl font-black mt-2 text-slate-400 relative z-10">-</h3>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border shadow-sm h-72 no-print relative">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto mt-6">
+                        <table id="sales-table" class="w-full text-right ltr:text-left whitespace-nowrap text-sm">
+                            <thead class="bg-slate-800 text-white border-b"><tr><th class="p-4 font-bold" data-en="Date">التاريخ</th><th class="p-4 font-bold" data-en="Branch Name">اسم الفرع</th><th class="p-4 font-bold" data-en="Amount (SAR)">المبيعات (ريال)</th><th class="p-4 font-bold" data-en="Note">ملاحظة / سبب الهبوط</th><th class="p-4 font-bold text-center admin-only" data-en="Actions">إجراءات</th></tr></thead>
+                            <tbody id="sales-list" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="section-employees" class="max-w-full mx-auto space-y-4 hidden print-area">
+                    <div class="flex flex-col md:flex-row justify-between gap-4 no-print mb-4">
+                        <input type="text" id="search-emp" onkeyup="renderEmployees()" placeholder="ابحث عن موظف، رقم وظيفي..." class="w-full md:w-80 px-4 py-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 ring-primary font-bold" data-en-placeholder="Search employee...">
+                        <div class="flex gap-2">
+                            <button onclick="printFullReport('search-emp', 'renderEmployees')" class="hidden bg-red-500 text-white px-4 py-2.5 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-pdf"></i> PDF</button>
+                            <button onclick="exportTableToExcel('employees-table', 'الموظفين')" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-excel"></i> Excel</button>
+                            <button onclick="openEmployeeModal()" class="admin-only bg-primary text-white px-4 py-2.5 rounded-xl font-bold shadow-md text-sm hover:bg-primary-dark"><i class="fas fa-plus rtl:ml-1 ltr:mr-1"></i> <span data-en="Add Employee">إضافة موظف</span></button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto custom-scrollbar">
+                        <table id="employees-table" class="w-full text-right ltr:text-left whitespace-nowrap text-sm">
+                            <thead class="bg-slate-800 text-white">
+                                <tr><th class="p-3 font-bold" data-en="Emp ID">رقم الوظيفي</th><th class="p-3 font-bold" data-en="Name (EN)">الاسم انجليزي</th><th class="p-3 font-bold" data-en="Name (AR)">الإسم عربي</th><th class="p-3 font-bold" data-en="Iqama">رقم الإقامة</th><th class="p-3 font-bold" data-en="Nationality">البلد</th><th class="p-3 font-bold" data-en="Start Date">تاريخ المباشرة</th><th class="p-3 font-bold" data-en="Job">الوظيفة</th><th class="p-3 font-bold" data-en="Branch">اسم الفرع</th><th class="p-3 font-bold" data-en="Dept">الادارات</th><th class="p-3 font-bold" data-en="Hierarchy">المجموعه الهرمية</th><th class="p-3 font-bold" data-en="Health Card">رقم الكرت الصحي</th><th class="p-3 font-bold text-amber-300" data-en="Card Expiry">إنتهاء الكرت الصحي</th><th class="p-3 font-bold" data-en="Status">حالة الشهادة</th><th class="p-3 font-bold" data-en="Health Edu">التثقيف الصحي</th><th class="p-3 font-bold text-center admin-only" data-en="Actions">إجراءات</th></tr>
+                            </thead>
+                            <tbody id="employees-list" class="divide-y divide-slate-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="section-fire" class="max-w-6xl mx-auto space-y-4 hidden print-area">
+                    <div class="flex flex-col md:flex-row justify-between gap-4 no-print mb-4 bg-white p-4 rounded-2xl border shadow-sm">
+                        <h2 class="text-xl font-bold text-red-600 flex items-center"><i class="fas fa-fire-extinguisher rtl:ml-2 ltr:mr-2"></i><span data-en="Fire Extinguishers">سجل طفايات الحريق</span></h2>
+                        <div class="flex gap-2">
+                            <button onclick="printFullReport('search-fire', 'renderFire')" class="hidden bg-red-500 text-white px-3 py-2 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-pdf"></i> PDF</button>
+                            <button onclick="exportTableToExcel('fire-table', 'طفايات الحريق')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-bold shadow-md text-sm"><i class="fas fa-file-excel"></i> Excel</button>
+                            <button onclick="openFireModal()" class="admin-only bg-red-600 text-white px-4 py-2 rounded-xl font-bold shadow-md text-sm hover:bg-red-700"><i class="fas fa-plus rtl:ml-1 ltr:mr-1"></i> <span data-en="Add Extinguisher">إضافة طفاية</span></button>
+                        </div>
+                    </div>
+                    <input type="text" id="search-fire" onkeyup="renderFire()" placeholder="ابحث بالفرع أو العلامة..." class="w-full p-3 rounded-xl border border-slate-200 outline-none focus:ring-2 ring-red-500 font-bold mb-4 no-print" data-en-placeholder="Search branch or brand...">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto custom-scrollbar">
+                        <table id="fire-table" class="w-full text-right ltr:text-left whitespace-nowrap text-sm">
+                            <thead class="bg-slate-800 text-white">
+                                <tr><th class="p-3 font-bold" data-en="Brand Name">اسم العلامة</th><th class="p-3 font-bold" data-en="Branch Name">اسم الفرع</th><th class="p-3 font-bold" data-en="Cylinders Count">العدد (الأسطوانات)</th><th class="p-3 font-bold text-amber-300" data-en="Expiry Date">تاريخ الانتهاء</th><th class="p-3 font-bold" data-en="Status">الحالة</th><th class="p-3 font-bold" data-en="Note">ملاحظة</th><th class="p-3 font-bold text-center admin-only" data-en="Actions">إجراءات</th></tr>
+                            </thead>
+                            <tbody id="fire-list" class="divide-y divide-slate-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="section-attendance" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="no-print border-b md:border-b-0 rtl:md:border-l ltr:md:border-r border-slate-100 pb-6 md:pb-0 rtl:md:pl-6 ltr:md:pr-6">
+                            <h3 class="font-bold text-lg mb-4 text-amber-600"><i class="fas fa-fingerprint rtl:ml-2 ltr:mr-2"></i><span data-en="New Attendance">تسجيل حضور جديد</span></h3>
+                            <div class="space-y-3">
+                                <select id="att-branch" class="w-full p-2.5 border rounded-xl font-bold"><option value="">جاري جلب الفروع...</option></select>
+                                <input type="text" id="att-name" placeholder="اسم الموظف" data-en-placeholder="Employee Name" class="w-full p-2.5 border rounded-xl font-bold">
+                                <div class="flex gap-2">
+                                    <button onclick="getGPSLocation()" class="flex-1 bg-slate-100 border text-slate-600 p-2.5 rounded-xl font-bold text-sm hover:bg-slate-200"><i class="fas fa-map-marker-alt rtl:ml-1 ltr:mr-1"></i><span data-en="GPS">تحديد الموقع</span></button>
+                                    <input type="text" id="att-gps" readonly placeholder="الإحداثيات" data-en-placeholder="Coordinates" class="flex-1 p-2.5 border rounded-xl bg-slate-50 text-xs text-center font-mono">
+                                </div>
+                                <div id="drop-att-img" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center cursor-pointer hover:bg-slate-50 transition-colors relative" onclick="document.getElementById('att-cam-input').click()">
+                                    <i class="fas fa-camera text-3xl text-slate-400 mb-2"></i>
+                                    <p class="text-xs font-bold text-slate-500" data-en="Click or Drag image here">التقط صورة أو اسحبها هنا</p>
+                                    <input type="file" id="att-cam-input" accept="image/*" capture="user" class="hidden">
+                                    <img id="att-img-preview" src="" class="hidden w-24 h-24 object-cover mx-auto mt-2 rounded-lg border z-10 relative pointer-events-none">
+                                </div>
+                                <button onclick="saveAttendance()" class="w-full bg-amber-500 text-white py-3 rounded-xl font-bold shadow-lg mt-2 hover:bg-amber-600" data-en="Submit Attendance">تسجيل الحضور</button>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold text-lg text-slate-800" data-en="Attendance Log">سجل الحضور والغياب</h3>
+                                <div class="flex gap-2 no-print">
+                                    <button onclick="printFullReport('search-att', 'renderAttendance')" class="hidden bg-red-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs"><i class="fas fa-file-pdf"></i> PDF</button>
+                                    <button onclick="exportTableToExcel('attendance-table', 'الحضور')" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg font-bold text-xs"><i class="fas fa-file-excel"></i> Excel</button>
+                                </div>
+                            </div>
+                            <input type="text" id="search-att" onkeyup="renderAttendance()" placeholder="ابحث في السجلات..." data-en-placeholder="Search log..." class="w-full p-2.5 border rounded-xl mb-4 font-bold text-sm no-print">
+                            <div class="max-h-[400px] overflow-y-auto custom-scrollbar border rounded-xl">
+                                <table id="attendance-table" class="w-full text-right ltr:text-left text-sm whitespace-nowrap"><thead class="bg-slate-100 sticky top-0"><tr><th class="p-3" data-en="Time">الوقت</th><th class="p-3" data-en="Employee">الموظف</th><th class="p-3" data-en="Branch">اسم الفرع</th><th class="p-3" data-en="Location">الموقع</th><th class="p-3" data-en="Photo">صورة</th></tr></thead><tbody id="attendance-list" class="divide-y"></tbody></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-leaves" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="flex flex-col md:flex-row gap-6">
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm flex-1 no-print">
+                            <h3 class="font-bold text-lg mb-4 text-fuchsia-600"><i class="fas fa-file-signature rtl:ml-2 ltr:mr-2"></i><span data-en="Request Leave">تقديم طلب إجازة</span></h3>
+                            <div class="space-y-3">
+                                <select id="lv-branch" class="w-full p-2.5 border rounded-xl font-bold"><option value="">جاري جلب الفروع...</option></select>
+                                <input type="text" id="lv-name" placeholder="اسم الموظف رباعي" data-en-placeholder="Full Name" class="w-full p-2.5 border rounded-xl font-bold">
+                                <input type="date" id="lv-date" class="w-full p-2.5 border rounded-xl font-bold">
+                                <select id="lv-type" class="w-full p-2.5 border rounded-xl font-bold"><option data-en="Full Day">يوم كامل</option><option data-en="Half Day">نصف يوم</option></select>
+                                <button onclick="saveLeave()" class="w-full bg-fuchsia-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-fuchsia-700" data-en="Submit Request">إرسال الطلب للإدارة</button>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm flex-[2]">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold text-lg text-slate-800" data-en="Sent Requests">الطلبات المرسلة</h3>
+                                <div class="flex gap-2 no-print">
+                                    <button onclick="printFullReport('search-lv', 'renderLeaves')" class="hidden bg-red-500 text-white px-3 py-1.5 rounded-lg font-bold text-xs"><i class="fas fa-file-pdf"></i> PDF</button>
+                                    <button onclick="exportTableToExcel('leaves-table', 'الاجازات')" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg font-bold text-xs"><i class="fas fa-file-excel"></i> Excel</button>
+                                </div>
+                            </div>
+                            <input type="text" id="search-lv" onkeyup="renderLeaves()" placeholder="ابحث عن طلب..." data-en-placeholder="Search request..." class="w-full p-2.5 border rounded-xl mb-4 font-bold text-sm no-print">
+                            <div class="overflow-x-auto border rounded-xl"><table id="leaves-table" class="w-full text-right ltr:text-left text-sm whitespace-nowrap"><thead class="bg-slate-100"><tr><th class="p-3" data-en="Date">التاريخ</th><th class="p-3" data-en="Employee">الموظف</th><th class="p-3" data-en="Branch">اسم الفرع</th><th class="p-3" data-en="Type">النوع</th><th class="p-3" data-en="Status">الحالة</th><th class="p-3 admin-only no-print" data-en="Action">إجراء</th></tr></thead><tbody id="leaves-list" class="divide-y"></tbody></table></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-civil-defense" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-orange-600"><i class="fas fa-shield-alt rtl:ml-2"></i> ترخيص الدفاع المدني</h2>
+                            <button class="bg-orange-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm admin-only" onclick="document.getElementById('civil-defense-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة ترخيص</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">العلامة التجارية</th><th class="p-3">الفرع</th><th class="p-3">تاريخ انتهاء الترخيص</th><th class="p-3 admin-only">إجراءات</th></tr></thead><tbody id="civil-defense-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-mada-atms" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-sky-600"><i class="fas fa-credit-card rtl:ml-2"></i> صرافات مدى</h2>
+                            <button class="bg-sky-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm admin-only" onclick="document.getElementById('mada-atms-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة صراف</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">العلامة التجارية</th><th class="p-3">الفرع</th><th class="p-3">عدد الصرافات</th><th class="p-3">الرقم المرجعي</th><th class="p-3">ملاحظات</th><th class="p-3">الحالة</th><th class="p-3 admin-only">إجراءات</th></tr></thead><tbody id="mada-atms-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-activity-license" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-teal-600"><i class="fas fa-file-signature rtl:ml-2"></i> رخصة النشاط التجاري</h2>
+                            <button class="bg-teal-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm admin-only" onclick="document.getElementById('activity-license-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة رخصة</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">العلامة التجارية</th><th class="p-3">رقم الرخصة الموحد</th><th class="p-3">تاريخ انتهاء الرخصة</th><th class="p-3 admin-only">إجراءات</th></tr></thead><tbody id="activity-license-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-gov-depts" class="max-w-7xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-slate-600"><i class="fas fa-building rtl:ml-2"></i> الدوائر الحكومية والوثائق</h2>
+                            <button class="bg-slate-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm admin-only" onclick="document.getElementById('gov-depts-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة مستند</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">المنطقة</th><th class="p-3">المدينة</th><th class="p-3">الشارع</th><th class="p-3">العلامة التجارية</th><th class="p-3">الفرع</th><th class="p-3 text-center">الوثائق (عرض/تعديل)</th><th class="p-3 admin-only">إجراءات</th></tr></thead><tbody id="gov-depts-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-unified-code" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-indigo-500"><i class="fas fa-qrcode rtl:ml-2"></i> الرمز الإلكتروني الموحد</h2>
+                            <button class="bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow text-sm admin-only" onclick="document.getElementById('unified-code-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> رفع ملف PDF جديد</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">العلامة التجارية</th><th class="p-3">الفرع</th><th class="p-3">ملف الـ PDF</th><th class="p-3 admin-only">إجراءات</th></tr></thead><tbody id="unified-code-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-northern-heroes" class="max-w-7xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-amber-500"><i class="fas fa-crown rtl:ml-2"></i> أبطال الشمالية</h2>
+                            <button class="bg-amber-500 text-white px-4 py-2 rounded-xl font-bold shadow text-sm admin-only" onclick="document.getElementById('northern-heroes-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة بطل جديد</button>
+                        </div>
+                        <div class="overflow-x-auto custom-scrollbar"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">اسم الموظف</th><th class="p-3">المسمى الوظيفي</th><th class="p-3">الرقم الوظيفي</th><th class="p-3">رقم الإقامة</th><th class="p-3">تاريخ انتهاء الإقامة</th><th class="p-3">رقم الجوال</th><th class="p-3">الفرع / المنطقة / العلامة</th><th class="p-3">رقم الكرت الصحي</th><th class="p-3">تاريخ انتهاء الكرت</th><th class="p-3">حالة الشهادة</th><th class="p-3">التثقيف الصحي</th><th class="p-3">نوع الكفالة</th><th class="p-3">الجنسية</th><th class="p-3">تاريخ المباشرة</th><th class="p-3">إجمالي عهدة الفرع</th><th class="p-3">تقييم الموظف</th><th class="p-3">ملاحظة عامة</th><th class="p-3 admin-only">إجراءات</th></tr></thead><tbody id="northern-heroes-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-foodics" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm border-t-4 border-red-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-red-600"><i class="fas fa-lock rtl:ml-2"></i> حسابات فودكس (إدارة)</h2>
+                            <button class="bg-red-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm" onclick="document.getElementById('foodics-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة حساب فودكس</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">العلامة التجارية</th><th class="p-3">الفرع</th><th class="p-3">رقم الفودكس</th><th class="p-3">الباسورد</th><th class="p-3">الايميل</th><th class="p-3">إجراءات</th></tr></thead><tbody id="foodics-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-deliverect" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm border-t-4 border-red-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-red-600"><i class="fas fa-lock rtl:ml-2"></i> حسابات ديلفركت (إدارة)</h2>
+                            <button class="bg-red-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm" onclick="document.getElementById('deliverect-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة حساب ديلفركت</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">العلامة التجارية</th><th class="p-3">الفرع</th><th class="p-3">اليوزر</th><th class="p-3">الباسورد</th><th class="p-3">رابط تسجيل الدخول</th><th class="p-3">إجراءات</th></tr></thead><tbody id="deliverect-list"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="section-monthly-forms" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm border-t-4 border-red-500">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-red-600"><i class="fas fa-lock rtl:ml-2"></i> نماذج شهرية (إدارة)</h2>
+                            <button class="bg-red-600 text-white px-4 py-2 rounded-xl font-bold shadow text-sm" onclick="document.getElementById('monthly-forms-modal').classList.remove('hidden')"><i class="fas fa-plus"></i> إضافة رابط خارجي</button>
+                        </div>
+                        <div class="overflow-x-auto"><table class="w-full text-right text-sm whitespace-nowrap"><thead class="bg-slate-100 text-slate-700"><tr><th class="p-3">عنوان النموذج / الرابط</th><th class="p-3">الرابط الخارجي (URL)</th><th class="p-3">إجراءات</th></tr></thead><tbody id="monthly-forms-list"></tbody></table></div>
+                    </div>
+                </div>
+                
+                <div id="section-support" class="max-w-4xl mx-auto space-y-6 hidden">
+                    <div class="bg-white p-8 rounded-3xl border shadow-sm text-center">
+                        <div class="w-24 h-24 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center text-4xl mx-auto mb-4"><i class="fas fa-headset"></i></div>
+                        <h2 class="text-2xl font-black text-slate-800 mb-2" data-en="Technical Support">الدعم الفني للموظفين</h2>
+                        <p class="text-slate-500 mb-6 font-bold text-sm" data-en="Describe your issue below and we will help you immediately.">إذا واجهتك أي مشكلة، اكتب التفاصيل وسنقوم بحلها فوراً.</p>
+                        <textarea id="support-msg" placeholder="اكتب مشكلتك هنا بوضوح..." data-en-placeholder="Write your issue clearly..." class="w-full h-32 p-4 border rounded-2xl bg-slate-50 outline-none focus:ring-2 ring-rose-500 resize-none font-bold mb-4"></textarea>
+                        <div class="flex flex-col md:flex-row gap-2 justify-center mt-4">
+                            <button onclick="sendSupportEmail()" class="w-full md:w-auto bg-rose-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:bg-rose-600" data-en="Send Ticket">إرسال تذكرة عبر البريد</button>
+                            <button onclick="copySupportNumber()" class="w-full md:w-auto bg-slate-800 text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:bg-slate-900" data-en="Copy Support Number">نسخ رقم الدعم (0505295662)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-users" class="max-w-6xl mx-auto space-y-6 hidden print-area">
+                    <div class="flex flex-col md:flex-row justify-between gap-4 no-print bg-white p-4 rounded-2xl border shadow-sm">
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center"><i class="fas fa-user-shield rtl:ml-2 ltr:mr-2"></i><span data-en="System Accounts">حسابات الدخول</span></h2>
+                        <div class="flex gap-2">
+                            <button onclick="window.print()" class="bg-red-500 text-white px-3 py-2 rounded-xl font-bold text-sm shadow-md"><i class="fas fa-file-pdf"></i> PDF</button>
+                            <button onclick="exportTableToExcel('users-table', 'المستخدمين')" class="bg-slate-800 text-white px-3 py-2 rounded-xl font-bold text-sm shadow-md"><i class="fas fa-file-excel"></i> Excel</button>
+                            <button onclick="openUserModal()" class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-xl font-bold text-sm shadow-md transition-colors"><i class="fas fa-plus rtl:ml-1 ltr:mr-1"></i> <span data-en="Add User">إضافة مستخدم</span></button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm border overflow-x-auto">
+                        <table id="users-table" class="w-full text-right ltr:text-left whitespace-nowrap"><thead class="bg-slate-50 text-slate-500 text-sm border-b"><tr><th class="p-4 font-bold" data-en="Photo">الصورة</th><th class="p-4 font-bold" data-en="Name">الاسم</th><th class="p-4 font-bold" data-en="Username">اسم الدخول</th><th class="p-4 font-bold" data-en="Role">الصلاحية</th><th class="p-4 font-bold text-slate-500">الفرع</th><th class="p-4 font-bold text-center admin-only" data-en="Actions">إجراءات</th></tr></thead><tbody id="users-list" class="divide-y"></tbody></table>
+                    </div>
+                </div>
+
+                <div id="section-settings" class="max-w-5xl mx-auto space-y-6 hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                            <h3 class="font-bold text-lg mb-4 text-slate-800 border-b pb-2" data-en="Admin Profile">الملف الشخصي للمدير</h3>
+                            <div class="flex items-center gap-4 mb-4">
+                                <div id="drop-admin-img" class="relative w-20 h-20 bg-slate-100 rounded-full border shadow-sm flex items-center justify-center overflow-hidden cursor-pointer">
+                                    <img id="admin-img-preview" src="" class="hidden w-full h-full object-cover z-10 pointer-events-none">
+                                    <i id="admin-img-icon" class="fas fa-user-tie text-3xl text-slate-400 z-0 pointer-events-none"></i>
+                                    <input type="file" id="admin-img-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer z-20">
+                                </div>
+                                <div class="flex-1 space-y-2">
+                                    <input type="text" id="admin-name-input" placeholder="الاسم الشخصي" data-en-placeholder="Full Name" class="w-full p-2 border rounded-lg font-bold text-sm">
+                                    <input type="text" id="admin-phone-input" placeholder="رقم الجوال" data-en-placeholder="Phone Number" class="w-full p-2 border rounded-lg font-bold text-sm">
+                                </div>
+                            </div>
+                            <button onclick="saveAdminSettings()" class="w-full bg-slate-800 text-white py-2.5 rounded-xl font-bold shadow hover:bg-slate-900" data-en="Save Profile">حفظ الملف</button>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm border-t-4 border-primary relative">
+                            <h3 class="font-bold text-lg mb-4 text-primary border-b pb-2"><i class="fas fa-paint-brush rtl:ml-2 ltr:mr-2"></i><span data-en="System Appearance">مظهر النظام</span></h3>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-bold text-slate-600 mb-2" data-en="System Logo">شعار النظام (يُزامن للجميع)</label>
+                                <div id="drop-sys-logo-img" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center cursor-pointer hover:bg-slate-50 transition-colors relative" onclick="document.getElementById('sys-logo-img-input').click()">
+                                    <i class="fas fa-crown text-3xl text-slate-400 mb-2"></i>
+                                    <p class="text-xs font-bold text-slate-500" data-en="Click or Drag logo here">التقط الشعار أو اسحبها هنا</p>
+                                    <input type="file" id="sys-logo-img-input" accept="image/*" class="hidden">
+                                </div>
+                            </div>
+                            
+                            <div class="pt-4 border-t border-slate-100 mb-4">
+                                <label class="block text-sm font-bold text-slate-600 mb-2" data-en="Login Screen Image">صورة خلفية الدخول (تُزامن للجميع)</label>
+                                <div id="drop-login-img" class="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center cursor-pointer hover:bg-slate-50 transition-colors relative" onclick="document.getElementById('login-img-input').click()">
+                                    <i class="fas fa-image text-3xl text-slate-400 mb-2"></i>
+                                    <p class="text-xs font-bold text-slate-500" data-en="Click or Drag image here">التقط صورة للخلفية أو اسحبها هنا</p>
+                                    <input type="file" id="login-img-input" accept="image/*" class="hidden">
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100">
+                                <label class="block text-sm font-bold text-slate-600 mb-2" data-en="Primary Color">اللون الأساسي للنظام</label>
+                                <div class="flex items-center gap-3">
+                                    <input type="color" id="theme-color-input" value="#4f46e5" class="w-12 h-12 rounded cursor-pointer border-0 p-0">
+                                    <button onclick="applyThemeColor()" class="bg-primary text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-primary-dark" data-en="Apply Color">تطبيق اللون ومزامنته</button>
+                                    <button onclick="resetThemeColor()" class="bg-slate-200 text-slate-600 px-3 py-2 rounded-lg font-bold text-sm" data-en="Reset"><i class="fas fa-undo"></i></button>
+                                </div>
+                            </div>
+                            <div class="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between">
+                                <label class="text-sm font-bold text-slate-600" data-en="Show Support Button (Login)">إظهار زر الدعم (شاشة الدخول)</label>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="support-toggle-input" onchange="toggleSupportBtn()" class="sr-only peer" checked>
+                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] rtl:after:right-[2px] rtl:after:left-auto after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border shadow-sm border-t-4 border-amber-500 md:col-span-2">
+                            <h3 class="font-bold text-lg mb-4 text-amber-600 border-b pb-2"><i class="fas fa-bullhorn rtl:ml-2 ltr:mr-2"></i><span data-en="System Announcement">إعلان أو تعميم للموظفين</span></h3>
+                            <p class="text-xs text-slate-500 mb-3 font-bold" data-en="Will appear as a popup for all employees upon login.">سيظهر كرسالة منبثقة لجميع الموظفين.</p>
+                            <textarea id="admin-notice-input" placeholder="اكتب نص الإعلان هنا..." data-en-placeholder="Write announcement..." class="w-full h-24 p-3 border rounded-xl bg-amber-50 outline-none mb-3 font-bold text-sm resize-none"></textarea>
+                            <div class="flex gap-2">
+                                <button onclick="publishNotice()" class="bg-amber-500 text-white px-6 py-2.5 rounded-xl font-bold shadow hover:bg-amber-600" data-en="Publish">نشر الإشعار</button>
+                                <button onclick="clearNotice()" class="bg-slate-200 text-slate-600 px-4 py-2.5 rounded-xl font-bold hover:bg-slate-300" data-en="Stop">إيقاف</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="branch-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl border-t-4 border-red-500">
+            <h3 class="font-black text-xl mb-6 text-red-600">إضافة / تعديل فرع 🔒</h3>
+            <input type="hidden" id="branch-id">
+            <div class="space-y-4">
+                <div><label class="text-xs font-bold text-slate-500">اسم الفرع</label><input type="text" id="branch-name" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1" placeholder="مثال: فرع الريان"></div>
+                <div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="branch-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1" placeholder="مثال: قشطية"></div>
+                <div><label class="text-xs font-bold text-slate-500">مدير الفرع / المسئول</label><input type="text" id="branch-manager" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div>
+                <div><label class="text-xs font-bold text-slate-500">الحالة</label><select id="branch-status" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"><option>نشط</option><option>مغلق مؤقتاً</option><option>تحت التجهيز</option></select></div>
+            </div>
+            <div class="flex gap-2 mt-8">
+                <button onclick="saveBranch()" class="flex-1 bg-red-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-red-700">حفظ الفرع</button>
+                <button onclick="closeModal('branch-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="transfer-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-lg p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-cyan-600" data-en="Stock Transfer">إضافة / تعديل حركة تحويل مخزني</h3><input type="hidden" id="trans-id"><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="text-xs font-bold text-slate-500">Item Code</label><input type="text" id="trans-item-code" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 ring-cyan-500"></div><div><label class="text-xs font-bold text-slate-500">Item Name</label><input type="text" id="trans-item-name" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 ring-cyan-500"></div><div><label class="text-xs font-bold text-slate-500">QTY</label><input type="number" id="trans-qty" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 ring-cyan-500"></div><div><label class="text-xs font-bold text-slate-500">UoM</label><input type="text" id="trans-uom" placeholder="مثال: حبة، كرتون، كيلو" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 ring-cyan-500"></div><div class="border-t pt-2 md:col-span-2"><p class="text-xs font-black text-slate-400">من فرع (From Branch)</p></div><div><label class="text-xs font-bold text-slate-500">From (Branch Code)</label><input type="text" id="trans-from-code" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 ring-cyan-500"></div><div><label class="text-xs font-bold text-slate-500">From (Branch Name)</label><select id="trans-from-name" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 bg-slate-50"></select></div><div class="border-t pt-2 md:col-span-2"><p class="text-xs font-black text-slate-400">إلى فرع (To Branch)</p></div><div><label class="text-xs font-bold text-slate-500">To (Branch Code)</label><input type="text" id="trans-to-code" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 outline-none focus:ring-2 ring-cyan-500"></div><div><label class="text-xs font-bold text-slate-500">To (Branch Name)</label><select id="trans-to-name" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 bg-slate-50"></select></div></div><div class="flex gap-2 mt-8"><button onclick="saveTransfer()" class="flex-1 bg-cyan-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-cyan-700" data-en="Save">حفظ الحركة</button><button onclick="closeModal('transfer-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200" data-en="Cancel">إلغاء</button></div></div></div>
+    <div id="fire-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-red-600" data-en="Fire Extinguisher">إضافة / تعديل طفاية حريق</h3><input type="hidden" id="fire-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500" data-en="Brand Name">اسم العلامة</label><input type="text" id="fire-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="Brand Name">اسم الفرع</label><select id="fire-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></select></div><div><label class="text-xs font-bold text-slate-500" data-en="Cylinders Count">العدد (الأسطوانات)</label><input type="number" id="fire-count" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-amber-500" data-en="Expiry Date">تاريخ الانتهاء</label><input type="text" id="fire-exp" placeholder="مثال: 15/2/1447" class="w-full p-2.5 border-2 border-amber-100 rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="Note">ملاحظة (اختياري)</label><input type="text" id="fire-note" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveFire()" class="flex-1 bg-red-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-red-700" data-en="Save">حفظ</button><button onclick="closeModal('fire-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200" data-en="Cancel">إلغاء</button></div></div></div>
+    <div id="form-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-3xl w-full max-w-md p-6 md:p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-fuchsia-700" data-en="Add Form / Link">إضافة / تعديل خدمة</h3><input type="hidden" id="form-id"><div class="space-y-4"><div class="flex items-center gap-4 bg-slate-50 p-3 rounded-2xl"><div id="drop-form-img" class="relative w-20 h-20 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:bg-slate-100"><img id="form-img-preview" src="" class="hidden w-full h-full object-cover z-10 pointer-events-none"><i id="form-img-icon" class="fas fa-image text-slate-300 text-3xl z-0 absolute pointer-events-none"></i><input type="file" id="form-img-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer z-20"></div><div><p class="font-bold text-slate-700 text-sm" data-en="Banner Image">صورة الواجهة (تضغط تلقائياً)</p><p class="text-xs text-slate-500" data-en="Drag & Drop or Click">اسحب وأفلت الصورة هنا</p></div></div><div><label class="text-xs font-bold text-slate-500" data-en="Brand / Category">القسم / العلامة التجارية</label><select id="form-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 bg-slate-50"><option value="enaba">عنبة</option><option value="mamola">مامولا</option><option value="cake">كيك باي مامولا</option><option value="qishtya">قشطية</option><option value="pinkish">لقمة وردية</option></select></div><div><label class="text-xs font-bold text-slate-500" data-en="Title">عنوان النموذج / الخدمة</label><input type="text" id="form-title" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="URL">الرابط الإلكتروني (URL)</label><input type="url" id="form-url" dir="ltr" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveForm()" class="flex-1 bg-fuchsia-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-fuchsia-700" data-en="Save Form">حفظ النموذج</button><button onclick="closeModal('form-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200" data-en="Cancel">إلغاء</button></div></div></div>
+    <div id="employee-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white rounded-3xl w-full max-w-5xl p-6 md:p-8 shadow-2xl flex flex-col max-h-[90vh]"><div class="flex justify-between items-center mb-6 border-b pb-4"><h3 class="text-xl md:text-2xl font-black text-blue-700" data-en="Employee Profile">ملف الموظف</h3><button onclick="closeModal('employee-modal')" class="text-slate-400 text-2xl hover:text-red-500"><i class="fas fa-times"></i></button></div><div class="overflow-y-auto custom-scrollbar flex-1 pr-2"><div class="grid grid-cols-1 md:grid-cols-3 gap-5"><input type="hidden" id="emp-id"><div class="md:col-span-3 flex items-center gap-4 bg-slate-50 p-4 rounded-2xl mb-2"><div id="drop-emp-img" class="relative w-24 h-24 bg-white rounded-full border-4 border-white shadow-md overflow-hidden flex items-center justify-center group cursor-pointer"><img id="img-preview" src="" class="hidden w-full h-full object-cover z-10 pointer-events-none"><i id="img-icon" class="fas fa-camera text-slate-300 text-3xl z-0 absolute pointer-events-none"></i><input type="file" id="emp-img-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer z-20"></div><div><p class="font-bold text-slate-700 text-sm" data-en="Employee Photo">صورة الموظف</p><p class="text-xs text-slate-500" data-en="Drag & Drop image on the circle">اسحب وأفلت الصورة على الدائرة</p></div></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Emp ID">رقم الوظيفي</label><input type="text" id="emp-code" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Name (EN)">الاسم بالإنجليزي</label><input type="text" id="emp-name-en" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Name (AR)">الإسم بالعربي *</label><input type="text" id="emp-name-ar" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Iqama">رقم الإقامة</label><input type="text" id="emp-iqama" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Country">البلد</label><input type="text" id="emp-country" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Start Date">تاريخ المباشرة</label><input type="date" id="emp-start-date" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Job">الوظيفة</label><input type="text" id="emp-job" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Branch">اسم الفرع</label><input type="text" id="emp-workplace" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Dept">الادارات</label><input type="text" id="emp-department" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Hierarchy">المجموعه الهرمية</label><input type="text" id="emp-hierarchy" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Health Card">رقم الكرت الصحي</label><input type="text" id="emp-health-no" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-amber-500 mb-1" data-en="Card Expiry">إنتهاء الكرت الصحي</label><input type="text" id="emp-health-exp" placeholder="مثال: 15/2/1447" class="w-full p-2.5 border-2 border-amber-100 rounded-xl font-bold text-sm"></div><div><label class="block text-xs font-bold text-slate-500 mb-1" data-en="Health Edu">التثقيف الصحي</label><input type="text" id="emp-health-edu" class="w-full p-2.5 border rounded-xl font-bold text-sm"></div></div></div><div class="flex gap-4 mt-6 pt-4 border-t"><button onclick="saveEmployee()" class="flex-1 bg-blue-600 text-white py-3 rounded-2xl font-bold shadow-lg hover:bg-blue-700" data-en="Save Employee">حفظ الموظف</button><button onclick="closeModal('employee-modal')" class="w-32 bg-slate-100 text-slate-500 py-3 rounded-2xl font-bold hover:bg-slate-200" data-en="Cancel">إلغاء</button></div></div></div>
+    <div id="sales-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-emerald-700" data-en="Input Sales">إضافة / تعديل مبيعات</h3><input type="hidden" id="sale-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500" data-en="Branch Name">اسم الفرع</label><select id="sale-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></select></div><div><label class="text-xs font-bold text-slate-500" data-en="Date">التاريخ</label><input type="date" id="sale-date" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="Total Amount (SAR)">إجمالي المبيعات (ريال)</label><input type="number" id="sale-amount" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="Note / Drop Reason">ملاحظة أو سبب الهبوط (اختياري)</label><input type="text" id="sale-note" placeholder="مثال: إغلاق مؤقت، صيانة..." class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveSale()" class="flex-1 bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-700" data-en="Save Sales">حفظ المبيعات</button><button onclick="closeModal('sales-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200" data-en="Cancel">إلغاء</button></div></div></div>
+    <div id="user-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl flex flex-col max-h-[90vh]"><h3 class="font-black text-xl mb-6 text-slate-800" data-en="System User Account">حساب موظف النظام</h3><input type="hidden" id="user-id"><div class="overflow-y-auto custom-scrollbar space-y-4 pr-2"><div class="flex items-center gap-4 bg-slate-50 p-3 rounded-2xl"><div id="drop-user-img" class="relative w-16 h-16 bg-white rounded-full border-2 border-white shadow-md overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"><img id="user-img-preview" src="" class="hidden w-full h-full object-cover z-10 pointer-events-none"><i id="user-img-icon" class="fas fa-camera text-slate-300 text-2xl z-0 absolute pointer-events-none"></i><input type="file" id="user-img-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer z-20"></div><div><p class="font-bold text-slate-700 text-sm" data-en="User Photo">صورة المستخدم</p><p class="text-xs text-slate-500" data-en="Drag & Drop image here">اسحب وأفلت الصورة هنا</p></div></div><div><label class="text-xs font-bold text-slate-500" data-en="Full Name">الاسم الكامل</label><input type="text" id="user-name" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="Username">اسم الدخول (Username)</label><input type="text" id="user-username" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1" dir="ltr"></div><div><label class="text-xs font-bold text-slate-500" data-en="Password">كلمة المرور</label><input type="password" id="user-password" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500" data-en="Role">الصلاحية</label><select id="user-role" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"><option>مدير عام</option><option>موظف موارد بشرية</option><option>مشرف فرع</option></select></div><div><label class="text-xs font-bold text-slate-500" data-en="Branch (Optional)">مخصص لفرع (اختياري)</label><select id="user-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"><option value="الكل">الكل</option></select></div></div><div class="flex gap-2 mt-8 pt-4 border-t"><button onclick="saveUser()" class="flex-1 bg-slate-800 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-slate-900" data-en="Save Account">حفظ الحساب</button><button onclick="closeModal('user-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200" data-en="Cancel">إلغاء</button></div></div></div>
+
+    <div id="civil-defense-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-orange-600">إضافة / تعديل ترخيص الدفاع المدني</h3><input type="hidden" id="cd-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="cd-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="cd-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">تاريخ انتهاء الترخيص</label><input type="date" id="cd-expiry" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveCivilDefense()" class="flex-1 bg-orange-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-orange-700">حفظ</button><button onclick="closeModal('civil-defense-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="mada-atms-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-sky-600">إضافة / تعديل صراف مدى</h3><input type="hidden" id="mada-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="mada-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="mada-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">عدد الصرافات</label><input type="number" id="mada-count" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الرقم المرجعي</label><input type="text" id="mada-ref" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الحالة</label><select id="mada-status" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"><option>شغال</option><option>احتياطي</option><option>معطل</option></select></div><div><label class="text-xs font-bold text-slate-500">ملاحظات</label><input type="text" id="mada-notes" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveMadaAtm()" class="flex-1 bg-sky-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-sky-700">حفظ</button><button onclick="closeModal('mada-atms-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="activity-license-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-teal-600">إضافة / تعديل رخصة نشاط تجاري</h3><input type="hidden" id="al-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="al-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">رقم الرخصة الموحد</label><input type="text" id="al-number" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">تاريخ انتهاء الرخصة</label><input type="date" id="al-expiry" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveActivityLicense()" class="flex-1 bg-teal-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-teal-700">حفظ</button><button onclick="closeModal('activity-license-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="foodics-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl border-t-4 border-red-500"><h3 class="font-black text-xl mb-6 text-red-600">حساب فودكس 🔒</h3><input type="hidden" id="foodics-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="foodics-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="foodics-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">رقم الفودكس</label><input type="text" id="foodics-number" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الإيميل</label><input type="email" id="foodics-email" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الباسورد</label><input type="text" id="foodics-password" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-8"><button onclick="saveFoodics()" class="flex-1 bg-red-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-red-700">حفظ</button><button onclick="closeModal('foodics-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="deliverect-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl border-t-4 border-red-500"><h3 class="font-black text-xl mb-6 text-red-600">حساب ديلفركت 🔒</h3><input type="hidden" id="deliv-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="deliv-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="deliv-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">اليوزر</label><input type="text" id="deliv-username" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الباسورد</label><input type="text" id="deliv-password" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">رابط الدخول</label><input type="url" id="deliv-url" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1" dir="ltr"></div></div><div class="flex gap-2 mt-8"><button onclick="saveDeliverect()" class="flex-1 bg-red-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-red-700">حفظ</button><button onclick="closeModal('deliverect-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="monthly-forms-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl border-t-4 border-red-500"><h3 class="font-black text-xl mb-6 text-red-600">نموذج شهري 🔒</h3><input type="hidden" id="mf-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">عنوان النموذج</label><input type="text" id="mf-title" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الرابط الخارجي (URL)</label><input type="url" id="mf-url" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1" dir="ltr"></div></div><div class="flex gap-2 mt-8"><button onclick="saveMonthlyForm()" class="flex-1 bg-red-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-red-700">حفظ</button><button onclick="closeModal('monthly-forms-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="unified-code-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-md p-8 shadow-2xl"><h3 class="font-black text-xl mb-6 text-indigo-500">الرمز الإلكتروني الموحد</h3><input type="hidden" id="uc-id"><div class="space-y-4"><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="uc-brand" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="uc-branch" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">ملف الرمز الموحد (PDF)</label><input type="file" id="uc-pdf-file" accept="application/pdf" class="w-full p-2.5 border rounded-xl font-bold text-sm mt-1 bg-slate-50" onchange="handlePDFUpload('uc-pdf-file', function(data){ document.getElementById('uc-pdf-base64').value = data; })"><input type="hidden" id="uc-pdf-base64"></div></div><div class="flex gap-2 mt-8"><button onclick="saveUnifiedCode()" class="flex-1 bg-indigo-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-indigo-600">حفظ</button><button onclick="closeModal('unified-code-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="gov-depts-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-4xl p-8 shadow-2xl flex flex-col max-h-[90vh]"><h3 class="font-black text-xl mb-6 text-slate-600">الدوائر الحكومية والوثائق</h3><input type="hidden" id="gov-id"><div class="overflow-y-auto custom-scrollbar pr-2 grid grid-cols-1 md:grid-cols-3 gap-4"><div><label class="text-xs font-bold text-slate-500">المنطقة</label><input type="text" id="gov-region" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">المدينة</label><input type="text" id="gov-city" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الشارع</label><input type="text" id="gov-street" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="gov-brand" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="gov-branch" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div class="md:col-span-3 border-t mt-2 pt-2"><p class="text-sm font-black text-slate-700">تواريخ وحالات الوثائق</p></div><div><label class="text-xs font-bold text-slate-500">رخصة البلدية</label><input type="text" id="gov-mun-license" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">انتهاء رخصة النشاط</label><input type="date" id="gov-act-license-exp" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">تصريح الدفاع المدني</label><input type="text" id="gov-civ-def-permit" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">عقد صيانة دفاع مدني</label><input type="text" id="gov-maint-contract" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">السجل التجاري</label><input type="text" id="gov-cr" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">ضريبة القيمة المضافة</label><input type="text" id="gov-vat" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">شهادة تسجيل علامة</label><input type="text" id="gov-trademark" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">كرت بلدية</label><input type="text" id="gov-mun-card" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">عقود العمل</label><input type="text" id="gov-labor-contracts" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">عقد مكافحة الحشرات</label><input type="text" id="gov-pest-control" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">ترخيص 24 ساعة</label><input type="text" id="gov-24h-license" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-6 pt-4 border-t"><button onclick="saveGovDepts()" class="flex-1 bg-slate-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-slate-700">حفظ البيانات</button><button onclick="closeModal('gov-depts-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+    <div id="northern-heroes-modal" class="fixed inset-0 bg-slate-900/60 z-[150] hidden flex items-center justify-center p-4"><div class="bg-white rounded-3xl w-full max-w-5xl p-8 shadow-2xl flex flex-col max-h-[90vh]"><h3 class="font-black text-xl mb-6 text-amber-500 flex items-center gap-2"><i class="fas fa-crown"></i> إضافة / تعديل بطل</h3><input type="hidden" id="nh-id"><div class="overflow-y-auto custom-scrollbar pr-2 grid grid-cols-1 md:grid-cols-4 gap-4"><div><label class="text-xs font-bold text-slate-500">اسم الموظف</label><input type="text" id="nh-name" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">المسمى الوظيفي</label><input type="text" id="nh-job" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الرقم الوظيفي</label><input type="text" id="nh-code" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">رقم الإقامة</label><input type="text" id="nh-iqama" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">انتهاء الإقامة</label><input type="date" id="nh-iqama-exp" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">رقم الجوال</label><input type="text" id="nh-phone" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">العلامة التجارية</label><input type="text" id="nh-brand" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">المنطقة</label><input type="text" id="nh-region" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الفرع</label><input type="text" id="nh-branch" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الكرت الصحي</label><input type="text" id="nh-health-no" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">انتهاء الكرت</label><input type="date" id="nh-health-exp" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">حالة الشهادة</label><input type="text" id="nh-health-status" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">التثقيف الصحي</label><input type="text" id="nh-health-edu" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">نوع الكفالة</label><input type="text" id="nh-sponsorship" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">الجنسية</label><input type="text" id="nh-nationality" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">تاريخ المباشرة</label><input type="date" id="nh-start-date" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">عهدة الفرع</label><input type="number" id="nh-custody" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div><label class="text-xs font-bold text-slate-500">تقييم الموظف</label><input type="text" id="nh-rating" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div><div class="md:col-span-2"><label class="text-xs font-bold text-slate-500">ملاحظة عامة</label><input type="text" id="nh-note" class="w-full p-2 border rounded-lg font-bold text-sm mt-1"></div></div><div class="flex gap-2 mt-6 pt-4 border-t"><button onclick="saveNorthernHero()" class="flex-1 bg-amber-500 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-amber-600">حفظ البطل</button><button onclick="closeModal('northern-heroes-modal')" class="flex-1 bg-slate-100 py-3 rounded-xl font-bold text-slate-600 hover:bg-slate-200">إلغاء</button></div></div></div>
+
+    <div id="smart-alerts-modal" class="fixed inset-0 bg-slate-900/60 z-[300] hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl w-full max-w-2xl p-6 md:p-8 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <h3 class="text-xl md:text-2xl font-black text-red-600 flex items-center gap-2">
+                    <i class="fas fa-exclamation-triangle"></i> تنبيهات النظام الذكية
+                </h3>
+                <button onclick="document.getElementById('smart-alerts-modal').classList.add('hidden')" class="text-slate-400 text-2xl hover:text-red-500"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="overflow-y-auto custom-scrollbar flex-1 pr-2">
+                <div id="smart-alerts-list" class="space-y-3 font-bold">
+                    </div>
+            </div>
+            <div class="mt-6 pt-4 border-t">
+                <button onclick="document.getElementById('smart-alerts-modal').classList.add('hidden')" class="w-full bg-slate-100 text-slate-700 py-3 rounded-xl font-bold hover:bg-slate-200 transition-colors shadow-sm">إغلاق التنبيهات</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>
